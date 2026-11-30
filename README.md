@@ -10,6 +10,8 @@ herdr-extensions/
 │   └── worklog.json                # Custom layout incorporating worklog, files-enhanced & changes-enhanced
 └── mods/
     ├── radio/                      # Claude FM player in the status bar (same stream as Claude Code's /radio)
+    ├── teletune/                   # TeleTune panel next to Files/Changes: search and play tracks and playlists
+    ├── layout-guard/               # Shows optional blocks only when their mods/programs are installed
     ├── files-enhanced/             # Enhanced file explorer panel
     │   ├── main.js                 # Mod entry point with text extraction & native actions
     │   ├── mod.json                # Placement configuration
@@ -79,8 +81,9 @@ An enhanced replacement for Herdr's built-in `changes` mod:
 Un piccolo player di **Claude FM** nella barra di stato, accanto alla voce worklog: lo stesso stream che apre il
 comando `/radio` di Claude Code (`https://clau.de/radio`, una diretta YouTube), riprodotto senza browser.
 - **Clic**: avvia / ferma. Mentre suona mostra un equalizzatore animato e il volume.
-- **Rotella del mouse** sopra il player: volume a passi del 5% (ffplay riparte con l'URL già risolto, senza
-  rifare la richiesta a YouTube).
+- **Volume**: i pulsanti `−` / `+` accanto alla percentuale (visibili mentre suona; a 0 diventa "muto"), oppure
+  la rotella del mouse sopra il player: passi del 5% (ffplay riparte con l'URL già risolto, senza rifare la
+  richiesta a YouTube).
 - **Palette**: `Claude FM: avvia / ferma la radio`, `alza il volume`, `abbassa il volume`.
 - **Riconnessione**: se lo stream cade o l'URL scade (le URL HLS di YouTube durano qualche ora), `player.sh` lo
   risolve di nuovo da solo.
@@ -93,12 +96,61 @@ comando `/radio` di Claude Code (`https://clau.de/radio`, una diretta YouTube), 
 (`nohup`) un ciclo che risolve lo stream con `yt-dlp -g` e lo suona con `ffplay -nodisp`; `stop`, `status` e
 `volume` agiscono su quel processo attraverso i file di stato.
 
+### `teletune`
+Un'icona musicale accanto a **Files** e **Changes**: un clic apre (o chiude) un pannello leggero per cercare e
+ascoltare la musica di **TeleTune**, sopra il daemon della CLI (`../teletune/cli`).
+- **Mini player** in alto: brano, artista, avanzamento, shuffle / precedente / play-pausa / successivo / repeat,
+  volume `−` / `+`.
+- **Libreria**: i brani offline e cloud, filtrati mentre scrivi (la stessa ricerca di TeleTune Desktop). Un clic
+  suona il brano e mette in coda la lista mostrata; Invio suona il primo risultato.
+- **Playlist**: le playlist salvate; un clic apre la lista, **Riproduci** la suona tutta.
+- **Telegram**: Invio manda la ricerca al bot (`@vkmusbot`); i risultati compaiono con durata e bitrate, ‹ › cambia
+  pagina, un clic scarica il brano dal bot e lo suona. Se in Libreria non c'è niente, un pulsante porta la stessa
+  ricerca su Telegram. Senza login, **Accedi a Telegram** apre `teletune auth` in una tab.
+- L'icona diventa color accento mentre la musica suona. Palette: `TeleTune: apri / chiudi il pannello`,
+  `play / pausa`, `brano successivo`, `brano precedente`.
+
+**Come funziona.** Al primo uso il mod avvia `teletune daemon --port 47770` come terminale di herdr-core
+(`hc run --bg`, nome `teletune-daemon`, label `app=teletune`) con cartella di lavoro `../teletune/cli`, così il daemon
+trova le credenziali Telegram in `../local.properties`; poi parla con le sue API HTTP via `fetch`. Il daemon resta
+acceso anche chiudendo herdr (la musica continua): si ferma con `hc kill teletune-daemon`.
+
+**Requisiti.** La CLI compilata in `~/Workspaces/Others/teletune/cli/bin/teletune`
+(`cd ../teletune/cli && go build -o ./bin/teletune ./cmd/teletune`), oppure `teletune` nel PATH (in quel caso il
+daemon lavora nella home e le credenziali vengono da `~/.teletune/.env` o dall'ambiente); un'altra cartella si indica
+con la prop `cli`. Senza CLI l'icona non compare (vedi `layout-guard`); se il pannello viene aperto lo stesso, dice
+come installarla.
+
+**Nel layout.** Il blocco `tabs` sta in una riga `tabs-row` insieme a `teletune-button`
+(`{ "mod": "teletune", "props": { "view": "button" } }`, 40 px); lo stack `panel-body` ha il figlio `teletune`
+(`{ "mod": "teletune", "props": { "view": "panel" } }`). Cambiando space il mod `tabs` richiude il
+pannello quando era aperto TeleTune (ricorda solo Files e Changes).
+
+### `layout-guard`
+Tiene in piedi il layout `worklog` quando qualcosa non è installato. Un blocco che nomina un mod inesistente non
+rompe il layout ma mostra "… did not load" in rosso e lascia un errore in `herdr-app status`; un blocco nascosto
+nel file del layout invece non carica il suo mod. Quindi i blocchi facoltativi partono con `"hidden": true` e questo
+mod, in un blocco da 0 px nella barra di stato, li mostra solo se le loro dipendenze ci sono:
+
+| Blocchi | Mod richiesti | Programma (basta uno) |
+| --- | --- | --- |
+| `worklog-bar-block`, `worklog-card-block` | `worklog-bar`, `worklog-card`, `worklog-dialog` | `worklog` |
+| `teletune-button` | `teletune` | `~/Workspaces/Others/teletune/cli/bin/teletune`, `teletune` |
+
+Le regole stanno nelle props del blocco (`{ "blocks", "mods", "any" }`). Ricontrolla ogni minuto: installare
+`worklog` o compilare la CLI di TeleTune fa comparire il blocco senza riavviare; toglierli lo fa sparire. Limite:
+se un mod viene tolto mentre il suo blocco è visibile, l'errore resta in `herdr-app status` fino al prossimo
+caricamento del layout (il blocco però sparisce). La radio non ha bisogno del guard: senza `yt-dlp`/`ffmpeg` lo dice
+lei al primo clic.
+
 ## Linking into Herdr
 
 Each mod developed here is symlinked into `~/.config/herdr-app/mods/<name>`:
 ```sh
 ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/files-enhanced ~/.config/herdr-app/mods/files-enhanced
 ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/radio ~/.config/herdr-app/mods/radio
+ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/teletune ~/.config/herdr-app/mods/teletune
+ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/layout-guard ~/.config/herdr-app/mods/layout-guard
 ```
 And referenced in layout files under `~/.config/herdr-app/layouts/`.
 
