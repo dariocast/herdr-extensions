@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Claude FM",
+  "palette": [
+    { "title": "Claude FM: avvia / ferma la radio", "command": "radio.toggle", "words": "radio musica lofi claude fm play stop" },
+    { "title": "Claude FM: alza il volume", "command": "radio.louder", "words": "radio volume" },
+    { "title": "Claude FM: abbassa il volume", "command": "radio.quieter", "words": "radio volume" }
+  ]
+}

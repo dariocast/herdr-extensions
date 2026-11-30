@@ -197,6 +197,13 @@
               }
             },
             {
+              "id": "radio-bar",
+              "type": "block",
+              "content": {
+                "mod": "radio"
+              }
+            },
+            {
               "id": "worklog-bar-block",
               "type": "block",
               "content": {

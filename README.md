@@ -9,6 +9,7 @@ herdr-extensions/
 ├── layouts/
 │   └── worklog.json                # Custom layout incorporating worklog, files-enhanced & changes-enhanced
 └── mods/
+    ├── radio/                      # Claude FM player in the status bar (same stream as Claude Code's /radio)
     ├── files-enhanced/             # Enhanced file explorer panel
     │   ├── main.js                 # Mod entry point with text extraction & native actions
     │   ├── mod.json                # Placement configuration
@@ -74,10 +75,33 @@ An enhanced replacement for Herdr's built-in `changes` mod:
 - **Interactive Commit Inspector**:
   - Click any commit in the tree to expand full commit details, full 40-char SHA copy, author, relative date, and stat breakdown.
 
+### `radio`
+Un piccolo player di **Claude FM** nella barra di stato, accanto alla voce worklog: lo stesso stream che apre il
+comando `/radio` di Claude Code (`https://clau.de/radio`, una diretta YouTube), riprodotto senza browser.
+- **Clic**: avvia / ferma. Mentre suona mostra un equalizzatore animato e il volume.
+- **Rotella del mouse** sopra il player: volume a passi del 5% (ffplay riparte con l'URL già risolto, senza
+  rifare la richiesta a YouTube).
+- **Palette**: `Claude FM: avvia / ferma la radio`, `alza il volume`, `abbassa il volume`.
+- **Riconnessione**: se lo stream cade o l'URL scade (le URL HLS di YouTube durano qualche ora), `player.sh` lo
+  risolve di nuovo da solo.
+- Si ferma quando herdr si chiude; cambiando layout riprende a suonare nel nuovo layout.
+
+**Requisiti.** `yt-dlp` e `ffmpeg` (per `ffplay`): `brew install yt-dlp ffmpeg`. Lo stato del player sta in
+`~/.config/herdr-app/data/radio/` (pid, volume, stato).
+
+**Come funziona.** `main.js` disegna il controllo e chiama `player.sh` via `exec`: `start` lancia in background
+(`nohup`) un ciclo che risolve lo stream con `yt-dlp -g` e lo suona con `ffplay -nodisp`; `stop`, `status` e
+`volume` agiscono su quel processo attraverso i file di stato.
+
 ## Linking into Herdr
 
 Each mod developed here is symlinked into `~/.config/herdr-app/mods/<name>`:
 ```sh
 ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/files-enhanced ~/.config/herdr-app/mods/files-enhanced
+ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/radio ~/.config/herdr-app/mods/radio
 ```
 And referenced in layout files under `~/.config/herdr-app/layouts/`.
+
+Nota: con le cartelle collegate via symlink il ricaricamento a caldo non vede le modifiche (gli eventi del file system
+arrivano col percorso reale). Per far ripartire un mod dopo una modifica, cambia layout e torna indietro, oppure
+cambia per un momento le `props` del suo blocco nel layout.
