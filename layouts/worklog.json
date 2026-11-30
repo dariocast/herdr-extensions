@@ -67,6 +67,7 @@
             {
               "id": "worklog-card-block",
               "type": "block",
+              "hidden": true,
               "size": {
                 "px": 150
               },
@@ -98,15 +99,40 @@
       "resizable": false,
       "children": [
         {
-          "id": "tabs",
-          "type": "block",
+          "id": "tabs-row",
+          "type": "row",
           "size": {
             "px": 42
           },
-          "window_drag": true,
-          "content": {
-            "mod": "tabs"
-          }
+          "resizable": false,
+          "children": [
+            {
+              "id": "tabs",
+              "type": "block",
+              "window_drag": true,
+              "content": {
+                "mod": "tabs"
+              },
+              "size": {
+                "weight": 1
+              }
+            },
+            {
+              "id": "teletune-button",
+              "type": "block",
+              "hidden": true,
+              "size": {
+                "px": 40
+              },
+              "window_drag": true,
+              "content": {
+                "mod": "teletune",
+                "props": {
+                  "view": "button"
+                }
+              }
+            }
+          ]
         },
         {
           "id": "work-body",
@@ -171,6 +197,16 @@
                       "content": {
                         "mod": "changes-enhanced"
                       }
+                    },
+                    {
+                      "id": "teletune",
+                      "type": "block",
+                      "content": {
+                        "mod": "teletune",
+                        "props": {
+                          "view": "panel"
+                        }
+                      }
                     }
                   ]
                 }
@@ -206,8 +242,49 @@
             {
               "id": "worklog-bar-block",
               "type": "block",
+              "hidden": true,
               "content": {
                 "mod": "worklog-bar"
+              }
+            },
+            {
+              "id": "layout-guard",
+              "type": "block",
+              "size": {
+                "px": 0
+              },
+              "content": {
+                "mod": "layout-guard",
+                "props": {
+                  "rules": [
+                    {
+                      "blocks": [
+                        "worklog-bar-block",
+                        "worklog-card-block"
+                      ],
+                      "mods": [
+                        "worklog-bar",
+                        "worklog-card",
+                        "worklog-dialog"
+                      ],
+                      "any": [
+                        "worklog"
+                      ]
+                    },
+                    {
+                      "blocks": [
+                        "teletune-button"
+                      ],
+                      "mods": [
+                        "teletune"
+                      ],
+                      "any": [
+                        "~/Workspaces/Others/teletune/cli/bin/teletune",
+                        "teletune"
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
