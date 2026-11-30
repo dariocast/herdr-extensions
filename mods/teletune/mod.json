@@ -1,0 +1,10 @@
+{
+  "place": "none",
+  "title": "TeleTune",
+  "palette": [
+    { "title": "TeleTune: apri / chiudi il pannello", "command": "teletune.open", "words": "musica brani playlist cerca telegram" },
+    { "title": "TeleTune: play / pausa", "command": "teletune.toggle", "words": "musica play pausa" },
+    { "title": "TeleTune: brano successivo", "command": "teletune.next", "words": "musica avanti next" },
+    { "title": "TeleTune: brano precedente", "command": "teletune.prev", "words": "musica indietro prev" }
+  ]
+}
