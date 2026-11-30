@@ -150,18 +150,67 @@ export default class Radio extends View {
     return h_flex().size_full().justify_end().child(this.control(t, on, label, labelColor));
   }
 
+  // Due zone distinte: a sinistra avvia/ferma, a destra il volume (− 60% +). La rotella vale su tutto il controllo.
   control(t, on, label, labelColor) {
     return h_flex()
       .id("radio-bar")
       .h_full()
+      .items_center()
+      .text_size(11.8)
+      .on_scroll_wheel((e, cx) => this.onWheel(e, cx))
+      .child(this.toggleArea(t, on, label, labelColor))
+      .when(on, (el) => el.child(this.volumeArea(t)));
+  }
+
+  volumeArea(t) {
+    const muted = this.volume === 0;
+    return h_flex()
+      .h_full()
+      .pr(6)
+      .gap(1)
+      .items_center()
+      .child(this.volumeButton(t, "radio-quieter", "−", -STEP, this.volume > 0))
+      .child(
+        div()
+          .w(32)
+          .flex()
+          .justify_center()
+          .text_color(muted ? t.dim : t.muted)
+          .child(muted ? "muto" : `${this.volume}%`),
+      )
+      .child(this.volumeButton(t, "radio-louder", "+", STEP, this.volume < 100));
+  }
+
+  volumeButton(t, id, sym, delta, enabled) {
+    return div()
+      .id(id)
+      .w(18)
+      .h(18)
+      .rounded(4)
+      .flex()
+      .items_center()
+      .justify_center()
+      .text_size(13)
+      .text_color(enabled ? t.muted : t.dim)
+      .when(enabled, (el) =>
+        el
+          .cursor_pointer()
+          .hover((s) => s.bg(t.raised).text_color(t.foreground))
+          .on_click((_e, cx) => this.nudge(delta, cx)),
+      )
+      .child(sym);
+  }
+
+  toggleArea(t, on, label, labelColor) {
+    return h_flex()
+      .id("radio-toggle")
+      .h_full()
       .px(8)
       .gap(6)
       .items_center()
-      .text_size(11.8)
       .cursor_pointer()
       .hover((s) => s.bg(t.raised))
       .on_click((_e, cx) => { cx.spawn(async (cx) => this.toggle(cx)); })
-      .on_scroll_wheel((e, cx) => this.onWheel(e, cx))
       .child(
         svg(on ? "mods/radio/stop.svg" : "mods/radio/play.svg")
           .size(10)
@@ -176,12 +225,7 @@ export default class Radio extends View {
       .when(this.state === "off", (el) =>
         el.child(svg("mods/radio/radio.svg").size(12).text_color(t.dim)),
       )
-      .child(div().text_color(labelColor).child(label))
-      .when(on, (el) =>
-        el
-          .child(div().text_color(t.dim).child("·"))
-          .child(div().text_color(t.muted).child(`${this.volume}%`)),
-      );
+      .child(div().text_color(labelColor).child(label));
   }
 
   async close(_cx) {
