@@ -7,8 +7,10 @@ Root workspace repository for custom Herdr mods, layouts, and integrations.
 ```
 herdr-extensions/
 ├── layouts/
-│   └── worklog.json                # Custom layout incorporating worklog, files-enhanced & changes-enhanced
+│   ├── worklog.json                # Custom layout incorporating worklog, files-enhanced & changes-enhanced
+│   └── caccia.json                 # Race-day layout for Caccia al Tesoro (panel open on caccia + status bar widget)
 └── mods/
+    ├── caccia/                     # Caccia al Tesoro solver workbench (indizi, triage, notes, Geo & CAI, cipher lab, AI launch)
     ├── radio/                      # Claude FM player in the status bar (same stream as Claude Code's /radio)
     ├── teletune/                   # TeleTune panel next to Files/Changes: search and play tracks and playlists
     ├── layout-guard/               # Shows optional blocks only when their mods/programs are installed
@@ -143,15 +145,42 @@ se un mod viene tolto mentre il suo blocco è visibile, l'errore resta in `herdr
 caricamento del layout (il blocco però sparisce). La radio non ha bisogno del guard: senza `yt-dlp`/`ffmpeg` lo dice
 lei al primo clic.
 
+### `caccia`
+Workbench da "mente" per gestire la **Caccia al Tesoro di Sorrento** direttamente dentro Herdr sopra il repo
+`caccia-harness` (`~/Documents/1 Projects/caccia-harness`, configurabile via prop `harness` o rilevato dallo Space attivo):
+- **Header & Orchestrazione Agenti IA:** selettore indizi (`+ Nuovo`, stato *In corso / Risolto*), chip live degli agenti
+  attivi sull'indizio (`working`/`done`/`blocked`/`idle`, clic per focus), lancio rapido **▶ IA** in una nuova tab dello
+  Space dedicato (`Caccia`) o in **Split 2 IA**, con prompt pre-impostato su `AGENTS.md` e `indizi/<nn-slug>/`.
+- **Scheda `Indizio`:** titolo, testo grezzo con salvataggio e sync automatico su `indizio.md`, cattura rapida da
+  **Clipboard** (`📋 Incolla` per screenshot/immagini/testo) e `File…`, inserimento rapido di **Aiuti 1/2** e **Feedback V.D.R.**
+  con pulsante **⚡ Invia all'IA**, più riquadro **Triage Automatico** (`caccia-cli.py` + spettrogramma/reverse audio con `ffmpeg`,
+  testo/layer PDF, SVG nascosti, colori HEX, EXIF, ZIP dotfiles).
+- **Scheda `Appunti`:** editor Markdown nativo su `indizi/<nn-slug>/notes.md` (`Cmd+S`, autosave, chip `[VALIDATO]` /
+  `[IPOTESI]` / `[SCARTATO]`, sync bidirezionale via `watchFolder` quando gli agenti modificano il file).
+- **Scheda `Geo & CAI`:** ricerca istantanea su `places_catalog.jsonl` (`Cerca`, `Anagramma`, `Sub-anagramma`, `Pattern`,
+  `Raggio` + filtri categoria/comune/lunghezza) e anteprima integrata delle tessere JPEG della **Cartina CAI Monti Lattari**
+  con zoom Quick Look e lookup di prossimità.
+- **Scheda `Lab`:** decodifica live in puro JS (Cesare 26/21 IT con scoring italiano, Vigenère, Base64, Hex ↔ ASCII, Binario
+  5/7/8-bit, Morse, A1Z26, statistiche acrostici/maiuscole) con invio in 1 clic verso `Geo & CAI` o `Appunti`.
+
+**Layout dedicato `layouts/caccia.json`.** Apre il pannello destro direttamente su `caccia` (440 px) e aggiunge nella
+barra di stato `caccia-bar` con l'indizio attivo e i pulsanti rapidi `Incolla` e `▶ IA`.
+
+**Palette:** `Caccia: apri / chiudi il pannello`, `nuovo indizio`, `incolla dagli appunti`, `avvia agente IA`,
+`ricerca Geo & Cartina CAI`, `apri Mini-Lab decodifica`.
+
 ## Linking into Herdr
 
 Each mod developed here is symlinked into `~/.config/herdr-app/mods/<name>`:
 ```sh
-ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/files-enhanced ~/.config/herdr-app/mods/files-enhanced
-ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/radio ~/.config/herdr-app/mods/radio
-ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/teletune ~/.config/herdr-app/mods/teletune
-ln -sfn /Users/dariocastellano/Workspaces/Others/herdr-extensions/mods/layout-guard ~/.config/herdr-app/mods/layout-guard
+ln -sfn /Users/dariocastellano/Projects/herdr-extensions/mods/files-enhanced ~/.config/herdr-app/mods/files-enhanced
+ln -sfn /Users/dariocastellano/Projects/herdr-extensions/mods/radio ~/.config/herdr-app/mods/radio
+ln -sfn /Users/dariocastellano/Projects/herdr-extensions/mods/teletune ~/.config/herdr-app/mods/teletune
+ln -sfn /Users/dariocastellano/Projects/herdr-extensions/mods/layout-guard ~/.config/herdr-app/mods/layout-guard
+ln -sfn /Users/dariocastellano/Projects/herdr-extensions/mods/caccia ~/.config/herdr-app/mods/caccia
+cp /Users/dariocastellano/Projects/herdr-extensions/layouts/caccia.json ~/.config/herdr-app/layouts/caccia.json
 ```
+*(Nota: Herdr rileva i layout nella cartella `~/.config/herdr-app/layouts/` solo da file regolari, non da symlink).*
 And referenced in layout files under `~/.config/herdr-app/layouts/`.
 
 Nota: con le cartelle collegate via symlink il ricaricamento a caldo non vede le modifiche (gli eventi del file system
