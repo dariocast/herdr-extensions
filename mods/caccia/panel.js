@@ -300,7 +300,7 @@ export class Panel {
       this.installedAgents = (agentsList ?? []).filter((a) => a.installed);
       const defaultAgent =
         this.installedAgents.find(
-          (a) => /^(antigravity|agy)$/i.test(a.key || "") || /antigravity/i.test(a.name || ""),
+          (a) => /^claude(-code)?$/i.test(a.key || "") || /^claude\b/i.test(a.name || ""),
         ) ?? this.installedAgents[0];
       if (defaultAgent && this.selectedAgentKeys.size === 0) {
         this.selectedAgentKeys.add(defaultAgent.key);
