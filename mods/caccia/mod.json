@@ -5,6 +5,7 @@
     { "title": "Caccia: apri / chiudi il pannello", "command": "caccia.open", "words": "caccia tesoro indizio pannello" },
     { "title": "Caccia: nuovo indizio", "command": "caccia.new", "words": "caccia nuovo indizio crea" },
     { "title": "Caccia: incolla dagli appunti", "command": "caccia.paste", "words": "caccia incolla clipboard immagine screenshot" },
+    { "title": "Caccia: importa da PolloGPT", "command": "caccia.pollogpt", "words": "caccia pollogpt importa intersfacc aiuti vdr" },
     { "title": "Caccia: avvia agente IA", "command": "caccia.agent", "words": "caccia agente ia claude codex avvia" },
     { "title": "Caccia: ricerca Geo & Cartina CAI", "command": "caccia.geo", "words": "caccia geo toponimi anagramma cai mappa" },
     { "title": "Caccia: apri Mini-Lab decodifica", "command": "caccia.lab", "words": "caccia lab cesare vigenere base64 hex morse binario" }

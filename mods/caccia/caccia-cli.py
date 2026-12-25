@@ -21,6 +21,9 @@ import unicodedata
 import xml.etree.ElementTree as ET
 import zipfile
 
+sys.dont_write_bytecode = True  # no __pycache__ inside the watched mod folder
+import pollogpt_import as pollo  # noqa: E402
+
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tiff", ".tif", ".heic"}
 AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac", ".aiff"}
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
@@ -238,6 +241,12 @@ def render_indizio_md(harness: str, meta: dict) -> str:
             lines.append(f"- `indizi/{cid}/files/{fn}`")
     else:
         lines.append("_(Nessun file allegato)_")
+    if os.path.isdir(os.path.join(clue_dir(harness, cid), "files", "pollogpt")):
+        lines.extend([
+            "",
+            f"Import PolloGPT: originale integrale in `indizi/{cid}/files/pollogpt/indizio-originale.md`, "
+            "allegati letti nella stessa cartella.",
+        ])
 
     lines.extend(["", "## [VALIDATO DAL COMITATO] — V.D.R. (Ground Truth Immutabile)", ""])
     if vdr:
@@ -850,12 +859,11 @@ def cmd_list(args):
     out_json({"ok": True, **idx})
 
 
-def cmd_create(args):
-    h = os.path.abspath(os.path.expanduser(args.harness))
+def create_clue(h: str, title: str, body: str = "", number: int | None = None) -> str:
     idx = load_index(h)
-    title = (args.title or "").strip() or "Nuovo indizio"
+    title = (title or "").strip() or "Nuovo indizio"
     max_num = max([c["number"] for c in idx["clues"]], default=0)
-    num = args.number if args.number is not None else max_num + 1
+    num = number if number is not None else max_num + 1
     base_id = f"{num:02d}-{slugify(title)}"
     cid = base_id
     suffix = 2
@@ -870,7 +878,7 @@ def cmd_create(args):
         "id": cid,
         "number": num,
         "title": title,
-        "body": args.body or "",
+        "body": body or "",
         "status": "active",
         "solution": "",
         "created_at": ts,
@@ -898,12 +906,81 @@ def cmd_create(args):
     idx["active_id"] = cid
     save_index(h, idx)
     load_index(h)
+    return cid
 
-    if meta["body"].strip():
+
+def cmd_create(args):
+    h = os.path.abspath(os.path.expanduser(args.harness))
+    cid = create_clue(h, args.title, args.body, args.number)
+    if (args.body or "").strip():
         run_triage_on_clue(h, cid, args.preview_dir)
 
     clue = build_clue_detail(h, cid, args.preview_dir)
     out_json({"ok": True, "clue": clue})
+
+
+def cmd_pollogpt_fetch(args):
+    """Reads the current clue via headless Claude and stages it. Never touches local clues."""
+    h = os.path.abspath(os.path.expanduser(args.harness))
+    idx = load_index(h)
+    active = next((c for c in idx["clues"] if c["id"] == idx["active_id"]), None)
+    known = pollo.imported_files(clue_dir(h, active["id"])) if active else []
+    staging = os.path.abspath(os.path.expanduser(args.staging_dir))
+    os.makedirs(staging, exist_ok=True)
+    prompt = pollo.build_prompt(active["title"] if active else "", known)
+    rec = pollo.validate(pollo.parse_events(pollo.run_claude(prompt, staging)))
+    path = os.path.join(staging, "import.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(rec, f, ensure_ascii=False)
+    out_json({
+        "ok": True,
+        "staged": path,
+        "number": rec["number"],
+        "title": rec["title"],
+        "calls": rec["calls"],
+        "match": pollo.match_clue(rec, idx["clues"], idx["active_id"]),
+    })
+
+
+def cmd_pollogpt_apply(args):
+    h = os.path.abspath(os.path.expanduser(args.harness))
+    with open(args.staged, "r", encoding="utf-8") as f:
+        rec = json.load(f)
+    if rec.get("version") != pollo.PAYLOAD_VERSION:
+        fail("Import preparato non valido: ripeti l'importazione.")
+    if args.id:
+        cid = args.id
+        if not os.path.isfile(os.path.join(clue_dir(h, cid), "clue.json")):
+            fail(f"Indizio non trovato: {cid}")
+    else:
+        cid = create_clue(h, rec["title"], number=rec["number"])
+    # build_clue_detail also migrates legacy feedback into vdr
+    legacy_vdr = build_clue_detail(h, cid)["vdr"]
+    cdir = clue_dir(h, cid)
+    cjson = os.path.join(cdir, "clue.json")
+    with open(cjson, "r", encoding="utf-8") as f:
+        meta = json.load(f)
+    meta["vdr"] = legacy_vdr
+    old_body = meta.get("body") or ""
+
+    files = pollo.write_attachments(cdir, rec)
+    delta = {**pollo.merge_meta(meta, rec, now_iso()), **files}
+    if delta["body"] and old_body.strip():
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        with open(os.path.join(cdir, "files", "pollogpt", f"testo-precedente-{stamp}.md"), "w", encoding="utf-8") as f:
+            f.write(old_body)
+    meta["updated_at"] = now_iso()
+    with open(cjson, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+    run_triage_on_clue(h, cid, args.preview_dir)
+    clue = build_clue_detail(h, cid, args.preview_dir)
+    with open(cjson, "r", encoding="utf-8") as f:
+        write_indizio_md(h, json.load(f))
+    idx = load_index(h)
+    idx["active_id"] = cid
+    save_index(h, idx)
+    os.remove(args.staged)
+    out_json({"ok": True, "clue": clue, "delta": delta, "warnings": rec["warnings"], "calls": rec["calls"]})
 
 
 def cmd_get(args):
@@ -1363,6 +1440,16 @@ def main():
     p_tile.add_argument("--lon", type=float)
     p_tile.add_argument("--preview-dir")
 
+    p_pf = sub.add_parser("pollogpt-fetch")
+    p_pf.add_argument("--harness", required=True)
+    p_pf.add_argument("--staging-dir", required=True)
+
+    p_pa = sub.add_parser("pollogpt-apply")
+    p_pa.add_argument("--harness", required=True)
+    p_pa.add_argument("--staged", required=True)
+    p_pa.add_argument("--id", help="existing clue to merge into; omit to create a new one")
+    p_pa.add_argument("--preview-dir")
+
     sub.add_parser("healthcheck")
 
     args = parser.parse_args()
@@ -1380,6 +1467,8 @@ def main():
         "geo": cmd_geo,
         "preview-image": cmd_preview_image,
         "tile-lookup": cmd_tile_lookup,
+        "pollogpt-fetch": cmd_pollogpt_fetch,
+        "pollogpt-apply": cmd_pollogpt_apply,
         "healthcheck": cmd_healthcheck,
     }
     try:

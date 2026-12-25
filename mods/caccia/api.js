@@ -19,6 +19,7 @@ import {
 
 export const CLI_PATH = () => `${appHome()}/mods/caccia/caccia-cli.py`;
 export const PREVIEW_DIR = () => `${appHome()}/data/caccia/preview`;
+export const POLLO_STAGING_DIR = () => `${appHome()}/data/caccia/pollogpt`;
 export const HARNESS_PATH_FILE = () => `${appHome()}/data/caccia/harness.path`;
 export const previewRel = (filename) => (filename ? `data/caccia/preview/${filename}` : null);
 
@@ -276,6 +277,15 @@ export function buildUpdatePrompt(kind, content, clue) {
       `[${kind.toUpperCase()} DEL COMITATO — INDIZIO #${num}]`,
       content ? `Testo aiuto: ${content}` : "",
       `Ho registrato l'aiuto ufficiale in indizi/${clue.id}/indizio.md. Usa subito questo vincolo per restringere o ricalibrare le ipotesi in notes.md.`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (kind === "Import PolloGPT") {
+    return [
+      `[IMPORT DA POLLOGPT — INDIZIO #${num}]`,
+      content,
+      `Rileggi indizi/${clue.id}/indizio.md, triage.md e files/pollogpt/. Traccia, aiuti e V.D.R. evidenziato sono certi; le note di squadra sono ipotesi da verificare. Poi aggiorna notes.md.`,
     ]
       .filter(Boolean)
       .join("\n");

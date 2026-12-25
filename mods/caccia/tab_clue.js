@@ -40,13 +40,92 @@ function sectionHeader(t, title, rightEl = null) {
     .when(Boolean(rightEl), (el) => el.child(rightEl));
 }
 
+function polloButton(panel, t) {
+  return chipBtn(
+    t,
+    "caccia-pollo-import",
+    panel.busy === "pollo" ? "Importo da PolloGPT…" : "Importa da PolloGPT",
+    "mods/caccia/refresh.svg",
+    (_e, cx) => {
+      cx.spawn(async (cx) => panel.importPollo(cx));
+    },
+    { accent: true },
+  );
+}
+
+// Import status: confirmation request, or the outcome of the last import.
+function polloCard(panel, t) {
+  const pending = panel.importPending;
+  const done = panel.importDone?.clueId === panel.clue?.id ? panel.importDone : null;
+  if (!pending && !done) return null;
+
+  const card = v_flex().p(9).gap(7).rounded(6).bg(t.surface).border_1().border_color(t.accent).text_size(11.5);
+  if (pending) {
+    const m = pending.match;
+    const local = m.id ? `#${String(m.number ?? 0).padStart(2, "0")} ${m.title}` : "";
+    return card
+      .child(
+        div().child(
+          m.id
+            ? `PolloGPT ha «${pending.title}». Lo unisco a «${local}» o creo un nuovo indizio?`
+            : `PolloGPT ha «${pending.title}», che qui non esiste. Creo un nuovo indizio?`,
+        ),
+      )
+      .child(
+        h_flex()
+          .gap(6)
+          .when(Boolean(m.id), (el) =>
+            el.child(
+              chipBtn(t, "caccia-pollo-merge", "Unisci", null, (_e, cx) => {
+                cx.spawn(async (cx) => panel.confirmPollo(m.id, cx));
+              }, { solid: true }),
+            ),
+          )
+          .child(
+            chipBtn(t, "caccia-pollo-new", "Crea nuovo", null, (_e, cx) => {
+              cx.spawn(async (cx) => panel.confirmPollo(null, cx));
+            }, { solid: !m.id }),
+          )
+          .child(
+            chipBtn(t, "caccia-pollo-cancel", "Annulla", null, (_e, cx) => {
+              panel.importPending = null;
+              cx.notify();
+            }),
+          ),
+      );
+  }
+  return card
+    .child(div().child(`${done.summary} (${done.calls} chiamate PolloGPT)`))
+    .children(done.warnings.map((w) => div().text_color(t.blocked).child(w)))
+    .child(
+      h_flex()
+        .gap(6)
+        .when(done.changed && panel.activeAgents().length > 0, (el) =>
+          el.child(
+            chipBtn(t, "caccia-pollo-push", "⚡ Invia all'IA", "mods/caccia/send.svg", (_e, cx) => {
+              cx.spawn(async (cx) => panel.pushImportToAgents(cx));
+            }, { accent: true }),
+          ),
+        )
+        .child(
+          chipBtn(t, "caccia-pollo-close", "Chiudi", null, (_e, cx) => {
+            panel.importDone = null;
+            cx.notify();
+          }),
+        ),
+    );
+}
+
 export function renderClueTab(panel, t) {
   const clue = panel.clue;
+  const importCard = polloCard(panel, t);
 
   if (panel.creating || !clue) {
     return v_flex()
       .p(12)
       .gap(10)
+      .child(h_flex().child(polloButton(panel, t)))
+      .when(Boolean(importCard), (el) => el.child(importCard))
       .child(
         v_flex()
           .p(12)
@@ -121,6 +200,8 @@ export function renderClueTab(panel, t) {
   return v_flex()
     .p(10)
     .gap(12)
+    .child(h_flex().child(polloButton(panel, t)))
+    .when(Boolean(importCard), (el) => el.child(importCard))
     // Title & Status row
     .child(
       v_flex()

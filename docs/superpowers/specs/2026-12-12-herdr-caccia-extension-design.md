@@ -76,6 +76,10 @@ caccia-harness/indizi/                  # Added to caccia-harness/.gitignore
 
 Manually synchronize the current PolloGPT game clue into the active Caccia workbench clue, including official hints and team state, without requiring the operator to copy/paste the data. PolloGPT is read-only and remains accessed through the authenticated Antigravity MCP client.
 
+> **Implemented 2026-12-25 with Claude Code** (`claude -p`) in place of `agy`: the event stream exposes raw MCP results,
+> so official text is checked verbatim and highlights are parsed without the model. Readable images are also saved to
+> `files/` for triage, marked as PolloGPT copies.
+
 ### Approaches considered
 
 1. **Direct MCP from the Herdr mod:** rejected; the mod has no MCP/OAuth client and should not own credentials.

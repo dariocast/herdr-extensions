@@ -161,6 +161,11 @@ se qualcosa manca, arriva una notifica nativa con l'indicazione del `brew instal
   **Clipboard** (`📋 Incolla` per screenshot/immagini/testo) e `File…`, inserimento rapido di **Aiuti 1/2** e **Feedback V.D.R.**
   con pulsante **⚡ Invia all'IA**, più riquadro **Triage Automatico** (`caccia-cli.py` + spettrogramma/reverse audio con `ffmpeg`,
   testo/layer PDF, SVG nascosti, colori HEX, EXIF, ZIP dotfiles).
+- **`Importa da PolloGPT`** (scheda `Indizio` e palette): avvia `claude -p` con i soli strumenti PolloGPT `indizio` e
+  `allegato`, usando il login MCP di Claude Code. Traccia e aiuti entrano solo se coincidono alla lettera con la risposta
+  originale; il V.D.R. prende solo le parti evidenziate `[verde]`/`[giallo]` nelle «Fonti certe». Non cancella mai dati
+  locali e chiede conferma prima di creare o cambiare indizio. Originale e allegati letti in `files/pollogpt/`.
+  Logica in `pollogpt_import.py`, test in `test_pollogpt.py`.
 - **Scheda `Appunti`:** editor Markdown nativo su `indizi/<nn-slug>/notes.md` (`Cmd+S`, autosave, chip `[VALIDATO]` /
   `[IPOTESI]` / `[SCARTATO]`, sync bidirezionale via `watchFolder` quando gli agenti modificano il file).
 - **Scheda `Geo & CAI`:** ricerca istantanea su `places_catalog.jsonl` (`Cerca`, `Anagramma`, `Sub-anagramma`, `Pattern`,
@@ -172,7 +177,7 @@ se qualcosa manca, arriva una notifica nativa con l'indicazione del `brew instal
 **Layout dedicato `layouts/caccia.json`.** Apre il pannello destro direttamente su `caccia` (440 px) e aggiunge nella
 barra di stato `caccia-bar` con l'indizio attivo e i pulsanti rapidi `Incolla` e `▶ IA`.
 
-**Palette:** `Caccia: apri / chiudi il pannello`, `nuovo indizio`, `incolla dagli appunti`, `avvia agente IA`,
+**Palette:** `Caccia: apri / chiudi il pannello`, `nuovo indizio`, `incolla dagli appunti`, `importa da PolloGPT`, `avvia agente IA`,
 `ricerca Geo & Cartina CAI`, `apri Mini-Lab decodifica`.
 
 ## Linking into Herdr

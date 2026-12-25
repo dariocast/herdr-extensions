@@ -45,6 +45,8 @@ export class Panel {
     this.selectedAgentKeys = new Set();
 
     this.busy = null;
+    this.importPending = null; // fetched, waiting for the operator's confirmation
+    this.importDone = null; // { clueId, summary, warnings } of the last import
     this.clueDirty = false;
     this.notesDirty = false;
     this.notesSavedValue = "";
@@ -629,6 +631,95 @@ export class Panel {
     }
   }
 
+  // --- PolloGPT import ---------------------------------------------------------------------------
+
+  async importPollo(cx) {
+    if (this.busy) {
+      this.flash("Attendi la fine dell'operazione in corso", cx);
+      return;
+    }
+    this.busy = "pollo";
+    this.importPending = null;
+    this.importDone = null;
+    cx.notify();
+    try {
+      if (this.clueDirty) await this.flushClueSave(cx);
+      const res = await api.cli(
+        ["pollogpt-fetch", "--harness", this.harness, "--staging-dir", api.POLLO_STAGING_DIR()],
+        595000,
+      );
+      if (res.match.needs_confirm) this.importPending = res;
+      else await this.applyPollo(res, res.match.id, cx);
+    } catch (e) {
+      this.flash(e.message, cx);
+      notify({ title: "Import PolloGPT non riuscito", body: e.message });
+    } finally {
+      this.busy = null;
+      cx.notify();
+    }
+  }
+
+  async confirmPollo(targetId, cx) {
+    const res = this.importPending;
+    if (!res || this.busy) return;
+    this.importPending = null;
+    this.busy = "pollo";
+    cx.notify();
+    try {
+      await this.applyPollo(res, targetId, cx);
+    } catch (e) {
+      this.flash(e.message, cx);
+    } finally {
+      this.busy = null;
+      cx.notify();
+    }
+  }
+
+  // targetId null creates a new clue.
+  async applyPollo(res, targetId, cx) {
+    // The fetch can take minutes: save whatever was typed meanwhile first.
+    if (this.clueDirty) await this.flushClueSave(cx);
+    if (this.notesDirty) await this.saveNotes(cx);
+    const out = await api.cli(
+      [
+        "pollogpt-apply",
+        "--harness",
+        this.harness,
+        "--staged",
+        res.staged,
+        ...(targetId ? ["--id", targetId] : []),
+        "--preview-dir",
+        api.PREVIEW_DIR(),
+      ],
+      180000,
+    );
+    const d = out.delta;
+    const parts = [
+      d.body && "traccia aggiornata",
+      d.aiuti.length && `aiuti nuovi: ${d.aiuti.length}`,
+      d.vdr.length && `V.D.R. evidenziati: ${d.vdr.length}`,
+      d.note.length && `note di squadra: ${d.note.length}`,
+      d.allegati.length && `allegati letti: ${d.allegati.length}`,
+    ].filter(Boolean);
+    const warnings = [...out.warnings];
+    if (d.non_letti.length) warnings.push(`Da aggiungere a mano con «File…»: ${d.non_letti.join(", ")}`);
+    this.tab = "clue";
+    this.applyClue(out.clue, cx);
+    this.importDone = {
+      clueId: out.clue.id,
+      changed: parts.length > 0,
+      summary: parts.length ? `Importato — ${parts.join(", ")}.` : "Nessuna novità da PolloGPT.",
+      calls: out.calls,
+      warnings,
+    };
+    await this.refreshList(cx);
+  }
+
+  async pushImportToAgents(cx) {
+    const done = this.importDone;
+    if (done) await this.pushUpdateToAgents("Import PolloGPT", done.summary, cx);
+  }
+
   async pushVdrToAgent(cx) {
     if (!this.clue) return;
     if (this.clueDirty) await this.flushClueSave(cx);
@@ -863,6 +954,9 @@ export class Panel {
     } else if (act.type === "paste") {
       this.tab = "clue";
       await this.pasteClipboard(cx);
+    } else if (act.type === "pollogpt") {
+      this.tab = "clue";
+      await this.importPollo(cx);
     } else if (act.type === "geo") {
       this.tab = "geo";
       cx.notify();

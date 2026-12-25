@@ -33,6 +33,9 @@ export default class Caccia extends View {
         } else if (c === "caccia.paste") {
           api.openPanel(this.props);
           api.dispatchAction("paste");
+        } else if (c === "caccia.pollogpt") {
+          api.openPanel(this.props);
+          api.dispatchAction("pollogpt");
         } else if (c === "caccia.agent") {
           api.openPanel(this.props);
           api.dispatchAction("launch");
