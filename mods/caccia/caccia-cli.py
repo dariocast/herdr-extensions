@@ -1264,6 +1264,28 @@ def cmd_tile_lookup(args):
     out_json({"ok": True, "tiles": out_tiles})
 
 
+REQUIRED_TOOLS = ["pdftotext", "exiftool", "ffmpeg"]
+OPTIONAL_TOOLS = ["sips", "osascript", "pbpaste", "qlmanage"]
+
+
+def cmd_healthcheck(_args) -> None:
+    def probe(bin_name: str) -> dict:
+        path = shutil.which(bin_name)
+        return {"name": bin_name, "path": path, "available": bool(path)}
+
+    required = [probe(b) for b in REQUIRED_TOOLS]
+    optional = [probe(b) for b in OPTIONAL_TOOLS]
+    out_json({
+        "ok": True,
+        "python": sys.version.split()[0],
+        "platform": sys.platform,
+        "required": required,
+        "optional": optional,
+        "missing_required": [t["name"] for t in required if not t["available"]],
+        "missing_optional": [t["name"] for t in optional if not t["available"]],
+    })
+
+
 def main():
     parser = argparse.ArgumentParser(description="Herdr Caccia al Tesoro CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -1341,6 +1363,8 @@ def main():
     p_tile.add_argument("--lon", type=float)
     p_tile.add_argument("--preview-dir")
 
+    sub.add_parser("healthcheck")
+
     args = parser.parse_args()
     handlers = {
         "init": cmd_init,
@@ -1356,6 +1380,7 @@ def main():
         "geo": cmd_geo,
         "preview-image": cmd_preview_image,
         "tile-lookup": cmd_tile_lookup,
+        "healthcheck": cmd_healthcheck,
     }
     try:
         handlers[args.cmd](args)

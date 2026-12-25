@@ -13,10 +13,13 @@ import {
   setShared,
   notify,
   window,
+  readTextFile,
+  writeTextFile,
 } from "herdr";
 
 export const CLI_PATH = () => `${appHome()}/mods/caccia/caccia-cli.py`;
 export const PREVIEW_DIR = () => `${appHome()}/data/caccia/preview`;
+export const HARNESS_PATH_FILE = () => `${appHome()}/data/caccia/harness.path`;
 export const previewRel = (filename) => (filename ? `data/caccia/preview/${filename}` : null);
 
 export function expandHome(p) {
@@ -26,6 +29,19 @@ export function expandHome(p) {
   return p;
 }
 
+const CANDIDATE_HARNESS_SUBPATHS = [
+  "Documents/1 Projects/caccia-harness",
+  "Documents/caccia-harness",
+  "Projects/caccia-harness",
+  "Workspaces/caccia-harness",
+  "Workspaces/Others/caccia-harness",
+  "Developer/caccia-harness",
+  "code/caccia-harness",
+];
+
+// Sync resolver — used at first render for a sensible initial guess.
+// Priority: props.harness → active space folder named caccia-harness →
+//           any space folder named caccia-harness → hardcoded fallback.
 export function harnessDir(props) {
   if (props?.harness) return expandHome(String(props.harness));
   const allSpaces = spaces();
@@ -36,6 +52,72 @@ export function harnessDir(props) {
   const existing = allSpaces.find((s) => s.folder && /(?:^|\/)caccia-harness\/?$/.test(s.folder));
   if (existing) return existing.folder.replace(/\/+$/, "");
   return `${home()}/Documents/1 Projects/caccia-harness`;
+}
+
+async function looksLikeHarness(path) {
+  if (!path) return false;
+  try {
+    const marker = await readTextFile(`${path}/AGENTS.md`);
+    return typeof marker === "string" && /Caccia al Tesoro/i.test(marker);
+  } catch {
+    return false;
+  }
+}
+
+// Async resolver — tries harder than `harnessDir`: validates candidates by
+// probing `AGENTS.md`, and persists the first good hit to `harness.path` so
+// subsequent sessions are instant.
+export async function resolveHarnessDir(props) {
+  if (props?.harness) {
+    const p = expandHome(String(props.harness)).replace(/\/+$/, "");
+    if (await looksLikeHarness(p)) return p;
+  }
+
+  // Spaces: match exact folder name, then any space whose folder *contains*
+  // a `caccia-harness` subdir (e.g. parent workspace).
+  const allSpaces = spaces();
+  const spaceCandidates = [];
+  for (const s of allSpaces.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0))) {
+    if (!s.folder) continue;
+    const folder = s.folder.replace(/\/+$/, "");
+    if (/(?:^|\/)caccia-harness$/.test(folder)) spaceCandidates.push(folder);
+    spaceCandidates.push(`${folder}/caccia-harness`);
+  }
+  for (const c of spaceCandidates) {
+    if (await looksLikeHarness(c)) {
+      await persistHarnessPath(c);
+      return c;
+    }
+  }
+
+  // Persisted hint from a previous successful resolution.
+  try {
+    const saved = (await readTextFile(HARNESS_PATH_FILE())).trim();
+    if (saved && (await looksLikeHarness(saved))) return saved;
+  } catch {
+    /* no persisted hint */
+  }
+
+  // Scan common parent dirs under $HOME.
+  for (const sub of CANDIDATE_HARNESS_SUBPATHS) {
+    const candidate = `${home()}/${sub}`;
+    if (await looksLikeHarness(candidate)) {
+      await persistHarnessPath(candidate);
+      return candidate;
+    }
+  }
+
+  // Last resort: return the sync fallback so the caller can still surface
+  // a clear error via `cli init`.
+  return harnessDir(props);
+}
+
+async function persistHarnessPath(path) {
+  try {
+    await writeTextFile(HARNESS_PATH_FILE(), path);
+  } catch {
+    /* non-critical */
+  }
 }
 
 export async function cli(args, timeoutMs = 60000) {

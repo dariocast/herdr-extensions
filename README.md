@@ -147,7 +147,13 @@ lei al primo clic.
 
 ### `caccia`
 Workbench da "mente" per gestire la **Caccia al Tesoro di Sorrento** direttamente dentro Herdr sopra il repo
-`caccia-harness` (`~/Documents/1 Projects/caccia-harness`, configurabile via prop `harness` o rilevato dallo Space attivo):
+`caccia-harness`. Il path viene risolto in ordine: prop `harness` del blocco, Space attivo (`caccia-harness` o cartella
+che la contiene), path persistito in `~/.config/herdr-app/data/caccia/harness.path` dopo la prima risoluzione andata a buon
+fine, scansione di candidati comuni (`~/Documents/1 Projects/caccia-harness`, `~/Documents/caccia-harness`,
+`~/Projects/caccia-harness`, `~/Workspaces/caccia-harness`, ecc. — ciascuno validato con `AGENTS.md`), fallback cablato.
+Ogni candidato scelto viene salvato per le sessioni successive. Al boot il mod lancia anche `caccia-cli.py healthcheck`
+per verificare `pdftotext` / `exiftool` / `ffmpeg` (richiesti) e `sips` / `osascript` / `pbpaste` / `qlmanage` (opzionali):
+se qualcosa manca, arriva una notifica nativa con l'indicazione del `brew install` necessario.
 - **Header & Orchestrazione Agenti IA:** selettore indizi (`+ Nuovo`, stato *In corso / Risolto*), chip live degli agenti
   attivi sull'indizio (`working`/`done`/`blocked`/`idle`, clic per focus), lancio rapido **▶ IA** in una nuova tab dello
   Space dedicato (`Caccia`) o in **Split 2 IA**, con prompt pre-impostato su `AGENTS.md` e `indizi/<nn-slug>/`.

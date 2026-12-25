@@ -278,10 +278,23 @@ export class Panel {
     this.harness = api.harnessDir(this.props);
     cx.notify();
     try {
-      const [initRes, agentsList] = await Promise.all([
+      this.harness = await api.resolveHarnessDir(this.props);
+      const [initRes, agentsList, healthRes] = await Promise.all([
         api.cli(["init", "--harness", this.harness]),
         knownAgents().catch(() => []),
+        api.cli(["healthcheck"]).catch(() => null),
       ]);
+      if (healthRes?.missing_required?.length) {
+        notify({
+          title: "Caccia: dipendenze mancanti",
+          body: `Triage degradato: installa ${healthRes.missing_required.join(", ")} (brew install …).`,
+        });
+      } else if (healthRes?.missing_optional?.length) {
+        notify({
+          title: "Caccia: strumenti opzionali",
+          body: `Triage parziale: manca ${healthRes.missing_optional.join(", ")}.`,
+        });
+      }
       this.info = initRes;
       this.clues = initRes.clues ?? [];
       this.installedAgents = (agentsList ?? []).filter((a) => a.installed);
