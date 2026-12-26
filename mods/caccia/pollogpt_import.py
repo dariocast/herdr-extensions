@@ -203,7 +203,7 @@ def norm_title(s: str) -> str:
 
 
 def certain_section(raw: str) -> str | None:
-    """Text between the «Fonti certe» and «Scritto dalla squadra» headings; None if not both found."""
+    """Text from after «Fonti certe» to the earliest of «Scritto dalla squadra» or «lavagna degli agenti» (EOF if neither). None if «Fonti certe» not found."""
     lines = raw.splitlines()
 
     def heading(needle, start=0):
@@ -211,8 +211,11 @@ def certain_section(raw: str) -> str | None:
                      if len(lines[i]) < 120 and needle in lines[i].lower()), None)
 
     a = heading("fonti certe")
-    b = heading("scritto dalla squadra", a + 1) if a is not None else None
-    return "\n".join(lines[a + 1:b]) if b is not None else None
+    if a is None:
+        return None
+    ends = [h for h in (heading(n, a + 1) for n in ("scritto dalla squadra", "lavagna degli agenti")) if h is not None]
+    b = min(ends) if ends else None
+    return "\n".join(lines[a + 1:b])
 
 
 def verbatim(text: str, source: str) -> bool:
@@ -265,8 +268,8 @@ def validate(parsed: dict) -> dict:
 
     aiuti, vdr = [], []
     if section is None:
-        warnings.append("Sezione «Fonti certe» non riconosciuta: aiuti e V.D.R. non importati, "
-                        "leggili in files/pollogpt/indizio-originale.md.")
+        warnings.append("Sezione «Fonti certe» non trovata nella risposta di PolloGPT: aiuti e V.D.R. "
+                        "non importati, leggili in files/pollogpt/indizio-originale.md.")
     else:
         for a in p["aiuti"]:
             if not a["text"].strip():
