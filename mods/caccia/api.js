@@ -290,6 +290,19 @@ export function buildUpdatePrompt(kind, content, clue) {
       .filter(Boolean)
       .join("\n");
   }
+  if (kind === "Indizio risolto") {
+    return [
+      `[INDIZIO #${num} RISOLTO]`,
+      `Il Comitato ha dato il verde: smetti di cercare altre piste e registra la soluzione.`,
+      `Trova luogo e catena logica in quest'ordine, fermandoti alla prima fonte che basta:`,
+      `1. questa conversazione, se l'operatore ha confermato una soluzione;`,
+      `2. Intersfacc, con lo strumento \`indizio\` di PolloGPT, solo se restituisce proprio «${clue.title}»: il ragionamento accettato nel periodo di silenzio o il V.D.R. segnato VERDE. Un testo senza esito esplicito non è la soluzione. Ignora la lavagna;`,
+      `3. altrimenti chiedila a me, senza dedurla.`,
+      `Poi scrivi luogo, catena e fonte in indizi/${clue.id}/notes.md sotto [VALIDATO DAL COMITATO], aggiorna la tabella degli indizi risolti in AGENTS.md e salva il luogo con:`,
+      `python3 "${CLI_PATH()}" update --harness . --id ${clue.id} --json '{"solution": "<luogo, comune>"}'`,
+      `Nel JSON scrivi gli apostrofi come \\u0027.`,
+    ].join("\n");
+  }
   if (kind === "V.D.R. Validato") {
     return [
       `[V.D.R. VALIDATO — GROUND TRUTH — INDIZIO #${num}]`,

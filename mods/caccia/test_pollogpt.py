@@ -87,6 +87,15 @@ def unit():
     flat = load(raw=RAW.replace("Fonti certe", "Altro") + "riga di squadra\n" * 30)
     assert flat["aiuti"] == [] and flat["vdr"] == [] and flat["warnings"]
 
+    # A solved clue is recognised, and the agents' blackboard is never stored.
+    assert rec["solved"] is False
+    done = load(raw=RAW.replace("La Bambola", "La Bambola (risolto)", 1)
+                + "\n--- La lavagna degli agenti (opinabile) ---\n#1 idea altrui\n",
+                payload={**PAYLOAD, "title": "La Bambola (risolto)"})
+    assert done["solved"] is True and done["title"] == "La Bambola"
+    assert "idea altrui" not in done["raw"] and "forse Via Lamma" in done["raw"]
+    assert not pollo.is_solved(RAW + "riga (risolto)\n")
+
     clues = [{"id": "07-x", "number": 7, "title": "Altro"}, {"id": "02-b", "number": 2, "title": "la bambola"}]
     assert pollo.match_clue(rec, clues, "02-b") == {
         "kind": "active", "id": "02-b", "title": "la bambola", "number": 2, "needs_confirm": False}

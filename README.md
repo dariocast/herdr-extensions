@@ -165,7 +165,11 @@ se qualcosa manca, arriva una notifica nativa con l'indicazione del `brew instal
   `allegato`, usando il login MCP di Claude Code. Traccia e aiuti entrano solo se coincidono alla lettera con la risposta
   originale; il V.D.R. prende solo le parti evidenziate `[verde]`/`[giallo]` nelle «Fonti certe». Non cancella mai dati
   locali e chiede conferma prima di creare o cambiare indizio. Originale e allegati letti in `files/pollogpt/`.
+  La lavagna degli agenti non viene salvata. Se Intersfacc dà l'indizio per «(risolto)», compare **Segna risolto**.
   Logica in `pollogpt_import.py`, test in `test_pollogpt.py`.
+- **Indizio concluso:** passando a **✓ Risolto** senza una soluzione salvata, il mod incolla all'agente la richiesta di
+  registrarla (serve Invio). L'agente la cerca nella conversazione, poi su Intersfacc (ragionamento accettato nel silenzio
+  o V.D.R. verde) e la chiede all'operatore solo se non la trova.
 - **Scheda `Appunti`:** editor Markdown nativo su `indizi/<nn-slug>/notes.md` (`Cmd+S`, autosave, chip `[VALIDATO]` /
   `[IPOTESI]` / `[SCARTATO]`, sync bidirezionale via `watchFolder` quando gli agenti modificano il file).
 - **Scheda `Geo & CAI`:** ricerca istantanea su `places_catalog.jsonl` (`Cerca`, `Anagramma`, `Sub-anagramma`, `Pattern`,

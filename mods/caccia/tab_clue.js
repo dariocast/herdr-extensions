@@ -97,9 +97,19 @@ function polloCard(panel, t) {
   return card
     .child(div().child(`${done.summary} (${done.calls} chiamate PolloGPT)`))
     .children(done.warnings.map((w) => div().text_color(t.blocked).child(w)))
+    .when(Boolean(done.solved) && panel.clue.status !== "solved", (el) =>
+      el.child(div().child("Su Intersfacc questo indizio risulta risolto.")),
+    )
     .child(
       h_flex()
         .gap(6)
+        .when(Boolean(done.solved) && panel.clue.status !== "solved", (el) =>
+          el.child(
+            chipBtn(t, "caccia-pollo-solved", "Segna risolto", null, (_e, cx) => {
+              cx.spawn(async (cx) => panel.toggleSolved(cx));
+            }, { solid: true }),
+          ),
+        )
         .when(done.changed && panel.activeAgents().length > 0, (el) =>
           el.child(
             chipBtn(t, "caccia-pollo-push", "⚡ Invia all'IA", "mods/caccia/send.svg", (_e, cx) => {

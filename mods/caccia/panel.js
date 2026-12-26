@@ -495,6 +495,10 @@ export class Panel {
       ]);
       this.applyClue(res.clue, cx, { syncInputs: false, syncNotes: false });
       await this.refreshList(cx);
+      // The agent recovers the solution (chat, then Intersfacc) and asks only if neither has it.
+      if (next === "solved" && !(res.clue.solution || "").trim()) {
+        await this.pushUpdateToAgents("Indizio risolto", "", cx);
+      }
     } catch (e) {
       this.flash(e.message, cx);
     }
@@ -710,6 +714,7 @@ export class Panel {
       changed: parts.length > 0,
       summary: parts.length ? `Importato — ${parts.join(", ")}.` : "Nessuna novità da PolloGPT.",
       calls: out.calls,
+      solved: out.solved,
       warnings,
     };
     await this.refreshList(cx);

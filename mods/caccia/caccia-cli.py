@@ -980,7 +980,8 @@ def cmd_pollogpt_apply(args):
     idx["active_id"] = cid
     save_index(h, idx)
     os.remove(args.staged)
-    out_json({"ok": True, "clue": clue, "delta": delta, "warnings": rec["warnings"], "calls": rec["calls"]})
+    out_json({"ok": True, "clue": clue, "delta": delta, "warnings": rec["warnings"], "calls": rec["calls"],
+              "solved": bool(rec.get("solved"))})
 
 
 def cmd_get(args):

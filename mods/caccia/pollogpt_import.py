@@ -218,6 +218,21 @@ def certain_section(raw: str) -> str | None:
     return "\n".join(lines[a + 1:b])
 
 
+SOLVED_RE = re.compile(r"\s*\(risolto\)\s*$", re.I)
+
+
+def is_solved(raw: str) -> bool:
+    """Intersfacc appends «(risolto)» to the clue heading, the first line of the answer."""
+    first = next((ln for ln in raw.splitlines() if ln.strip()), "")
+    return bool(SOLVED_RE.search(first))
+
+
+def without_board(raw: str) -> str:
+    """Drops the agents' blackboard: other players' reasoning must not reach the harness."""
+    m = re.search(r"^[ \t]*-{2,}[^\n]*lavagna degli agenti", raw, re.I | re.M)
+    return raw[:m.start()].rstrip() + "\n" if m else raw
+
+
 def verbatim(text: str, source: str) -> bool:
     """Every non-empty line of text occurs in source, case and punctuation included."""
     src = norm_ws(source)
@@ -292,12 +307,13 @@ def validate(parsed: dict) -> dict:
     allegati = [{"name": n, "descrizione": described.get(n, ""),
                  "pages": sorted(parsed["files"].get(n, []), key=lambda x: x["page"])} for n in names]
 
-    title = p["title"].strip()
+    title = SOLVED_RE.sub("", p["title"]).strip()
     if not title or norm_ws(title) not in norm_ws(raw):
         title = f"Indizio {p['number']}" if p["number"] is not None else "Indizio PolloGPT"
         warnings.append("Titolo della busta non riconosciuto: controllalo.")
     return {"version": PAYLOAD_VERSION, "number": p["number"], "title": title, "traccia": p["traccia"].strip("\n"),
-            "aiuti": aiuti, "note": note, "vdr": vdr, "allegati": allegati, "raw": raw,
+            "aiuti": aiuti, "note": note, "vdr": vdr, "allegati": allegati, "raw": without_board(raw),
+            "solved": is_solved(raw),
             "warnings": warnings, "calls": parsed["calls"]}
 
 
